@@ -47,4 +47,27 @@ RSpec.describe "Module-level functions" do
       end
     end
   end
+
+  describe "Fullbleed.finalize_stamp_pdf" do
+    it "stamps overlay onto template" do
+      engine = Fullbleed::Engine.builder.build
+
+      template_path = File.join(Dir.tmpdir, "template_#{$$}.pdf")
+      overlay_path = File.join(Dir.tmpdir, "overlay_#{$$}.pdf")
+      out_path = File.join(Dir.tmpdir, "stamped_#{$$}.pdf")
+
+      begin
+        engine.render_to_file("<h1>Template</h1>", "h1 { color: gray; }", template_path)
+        engine.render_to_file("<h1>Overlay</h1>", "h1 { color: red; }", overlay_path)
+
+        result = Fullbleed.finalize_stamp_pdf(template_path, overlay_path, out_path)
+        expect(result).to be_a(Hash)
+        expect(result["ok"]).to be true
+        expect(File.exist?(out_path)).to be true
+        expect(File.binread(out_path)[0..3]).to eq("%PDF")
+      ensure
+        [template_path, overlay_path, out_path].each { |p| File.delete(p) if File.exist?(p) }
+      end
+    end
+  end
 end

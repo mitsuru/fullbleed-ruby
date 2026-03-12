@@ -66,9 +66,38 @@ fn extract_pdf_page_texts(path: String) -> Result<RArray, Error> {
     Ok(result)
 }
 
+fn finalize_stamp_pdf(
+    template_path: String,
+    overlay_path: String,
+    output_path: String,
+) -> Result<RHash, Error> {
+    let error_class = get_error_class()?;
+    let summary = fullbleed::stamp_overlay_on_template_pdf(
+        Path::new(&template_path),
+        Path::new(&overlay_path),
+        Path::new(&output_path),
+        None,
+        0.0,
+        0.0,
+    )
+    .map_err(|e| Error::new(error_class, e.to_string()))?;
+
+    let file_size = std::fs::metadata(Path::new(&output_path))
+        .map(|m| m.len())
+        .unwrap_or(0);
+
+    let ruby = Ruby::get().unwrap();
+    let hash = ruby.hash_new();
+    hash.aset("ok", true)?;
+    hash.aset("bytes_written", file_size)?;
+    hash.aset("pages_written", summary.pages_written)?;
+    Ok(hash)
+}
+
 pub fn define_util(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error> {
     module.define_module_function("concat_css", function!(concat_css, 1))?;
     module.define_module_function("inspect_pdf", function!(inspect_pdf, 1))?;
     module.define_module_function("extract_pdf_page_texts", function!(extract_pdf_page_texts, 1))?;
+    module.define_module_function("finalize_stamp_pdf", function!(finalize_stamp_pdf, 3))?;
     Ok(())
 }
