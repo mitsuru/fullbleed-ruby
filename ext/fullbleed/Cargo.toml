@@ -1,0 +1,13 @@
+[package]
+name = "fullbleed"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+magnus = "0.8"
+fullbleed = { git = "https://github.com/fullbleed-engine/fullbleed-official", branch = "master" }
+lightningcss = "=1.0.0-alpha.70"

@@ -1,0 +1,3 @@
+[workspace]
+members = ["ext/fullbleed"]
+resolver = "2"
