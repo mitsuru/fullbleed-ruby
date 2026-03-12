@@ -1,0 +1,68 @@
+# spec/fullbleed_spec.rb
+require "spec_helper"
+
+RSpec.describe Fullbleed::Builder do
+  describe "builder pattern" do
+    it "creates a builder and chains methods" do
+      builder = Fullbleed::Engine.builder
+      expect(builder).to be_a(Fullbleed::Builder)
+    end
+
+    it "accepts page_size as symbol" do
+      builder = Fullbleed::Engine.builder.page_size(:a4)
+      expect(builder).to be_a(Fullbleed::Builder)
+    end
+
+    it "accepts page_size as Size object" do
+      size = Fullbleed::Size.new(500.0, 700.0)
+      builder = Fullbleed::Engine.builder.page_size(size)
+      expect(builder).to be_a(Fullbleed::Builder)
+    end
+
+    it "accepts margins as keyword args" do
+      builder = Fullbleed::Engine.builder.margins(top: 36, right: 36, bottom: 36, left: 36)
+      expect(builder).to be_a(Fullbleed::Builder)
+    end
+
+    it "accepts margins as Margins object" do
+      margins = Fullbleed::Margins.all(36.0)
+      builder = Fullbleed::Engine.builder.margins(margins)
+      expect(builder).to be_a(Fullbleed::Builder)
+    end
+
+    it "accepts unicode_support" do
+      builder = Fullbleed::Engine.builder.unicode_support(true)
+      expect(builder).to be_a(Fullbleed::Builder)
+    end
+
+    it "accepts pdf_version" do
+      builder = Fullbleed::Engine.builder.pdf_version(:pdf17)
+      expect(builder).to be_a(Fullbleed::Builder)
+    end
+
+    it "accepts pdf_profile" do
+      builder = Fullbleed::Engine.builder.pdf_profile(:none)
+      expect(builder).to be_a(Fullbleed::Builder)
+    end
+
+    it "accepts color_space" do
+      builder = Fullbleed::Engine.builder.color_space(:rgb)
+      expect(builder).to be_a(Fullbleed::Builder)
+    end
+
+    it "accepts document_title" do
+      builder = Fullbleed::Engine.builder.document_title("Test")
+      expect(builder).to be_a(Fullbleed::Builder)
+    end
+
+    it "accepts document_lang" do
+      builder = Fullbleed::Engine.builder.document_lang("en")
+      expect(builder).to be_a(Fullbleed::Builder)
+    end
+
+    it "builds an engine" do
+      engine = Fullbleed::Engine.builder.build
+      expect(engine).to be_a(Fullbleed::Engine)
+    end
+  end
+end
