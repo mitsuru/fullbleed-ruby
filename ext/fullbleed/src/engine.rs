@@ -2,6 +2,7 @@ use magnus::{function, method, prelude::*, Error, RArray, Ruby};
 use fullbleed::FullBleed;
 
 use crate::builder::RbBuilder;
+use crate::convert;
 
 fn get_error_class() -> Result<magnus::ExceptionClass, Error> {
     let ruby = Ruby::get().unwrap();
@@ -145,6 +146,56 @@ impl RbEngine {
             .collect())
     }
 
+    fn render_with_page_data(&self, html: String, css: String) -> Result<RArray, Error> {
+        let ruby = Ruby::get().unwrap();
+        let error_class = get_error_class()?;
+        let (bytes, page_data) = self
+            .inner
+            .render_with_page_data(&html, &css)
+            .map_err(|e| Error::new(error_class, format!("Render error: {}", e)))?;
+        let arr = ruby.ary_new();
+        arr.push(magnus::RString::from_slice(&bytes))?;
+        match page_data {
+            Some(ctx) => arr.push(convert::page_data_to_hash(&ruby, &ctx)?)?,
+            None => arr.push(ruby.qnil())?,
+        };
+        Ok(arr)
+    }
+
+    fn render_with_glyph_report(&self, html: String, css: String) -> Result<RArray, Error> {
+        let ruby = Ruby::get().unwrap();
+        let error_class = get_error_class()?;
+        let (bytes, report) = self
+            .inner
+            .render_with_glyph_report(&html, &css)
+            .map_err(|e| Error::new(error_class, format!("Render error: {}", e)))?;
+        let arr = ruby.ary_new();
+        arr.push(magnus::RString::from_slice(&bytes))?;
+        arr.push(convert::glyph_report_to_array(&ruby, &report)?)?;
+        Ok(arr)
+    }
+
+    fn render_with_page_data_and_glyph_report(
+        &self,
+        html: String,
+        css: String,
+    ) -> Result<RArray, Error> {
+        let ruby = Ruby::get().unwrap();
+        let error_class = get_error_class()?;
+        let (bytes, page_data, report) = self
+            .inner
+            .render_with_page_data_and_glyph_report(&html, &css)
+            .map_err(|e| Error::new(error_class, format!("Render error: {}", e)))?;
+        let arr = ruby.ary_new();
+        arr.push(magnus::RString::from_slice(&bytes))?;
+        match page_data {
+            Some(ctx) => arr.push(convert::page_data_to_hash(&ruby, &ctx)?)?,
+            None => arr.push(ruby.qnil())?,
+        };
+        arr.push(convert::glyph_report_to_array(&ruby, &report)?)?;
+        Ok(arr)
+    }
+
     /// Extract an array of [html, css] pairs from a Ruby Array into Vec<(String, String)>.
     fn extract_jobs(
         jobs: RArray,
@@ -187,5 +238,8 @@ pub fn define_engine(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error>
     engine_class.define_method("render_batch_parallel_to_file", method!(RbEngine::render_batch_parallel_to_file, 3))?;
     engine_class.define_method("render_image_pages", method!(RbEngine::render_image_pages, 3))?;
     engine_class.define_method("render_image_pages_to_dir", method!(RbEngine::render_image_pages_to_dir, 5))?;
+    engine_class.define_method("render_with_page_data", method!(RbEngine::render_with_page_data, 2))?;
+    engine_class.define_method("render_with_glyph_report", method!(RbEngine::render_with_glyph_report, 2))?;
+    engine_class.define_method("render_with_page_data_and_glyph_report", method!(RbEngine::render_with_page_data_and_glyph_report, 2))?;
     Ok(())
 }
