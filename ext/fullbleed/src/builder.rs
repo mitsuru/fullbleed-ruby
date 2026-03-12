@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 use magnus::{function, method, prelude::*, typed_data::Obj, Error, Ruby};
-use fullbleed::{FullBleedBuilder, Size, PdfVersion, PdfProfile, ColorSpace};
+use fullbleed::{FullBleedBuilder, Size, PdfVersion, PdfProfile, ColorSpace, JitMode, OutputIntent};
 
 use crate::size::RbSize;
 use crate::margins::{RbMargins, parse_margins_from_kwargs};
@@ -162,6 +162,86 @@ impl RbBuilder {
         Ok(rb_self)
     }
 
+    fn reuse_xobjects(rb_self: Obj<RbBuilder>, enabled: bool) -> Result<Obj<RbBuilder>, Error> {
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.reuse_xobjects(enabled));
+        Ok(rb_self)
+    }
+
+    fn svg_form_xobjects(rb_self: Obj<RbBuilder>, enabled: bool) -> Result<Obj<RbBuilder>, Error> {
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.svg_form_xobjects(enabled));
+        Ok(rb_self)
+    }
+
+    fn svg_raster_fallback(rb_self: Obj<RbBuilder>, enabled: bool) -> Result<Obj<RbBuilder>, Error> {
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.svg_raster_fallback(enabled));
+        Ok(rb_self)
+    }
+
+    fn shape_text(rb_self: Obj<RbBuilder>, enabled: bool) -> Result<Obj<RbBuilder>, Error> {
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.shape_text(enabled));
+        Ok(rb_self)
+    }
+
+    fn jit_mode(rb_self: Obj<RbBuilder>, sym: magnus::Symbol) -> Result<Obj<RbBuilder>, Error> {
+        let name = sym_to_string(sym)?;
+        let mode = match name.as_str() {
+            "off" => JitMode::Off,
+            "plan" => JitMode::PlanOnly,
+            "replay" => JitMode::PlanAndReplay,
+            _ => {
+                return Err(Error::new(
+                    magnus::exception::arg_error(),
+                    format!("Unknown JIT mode: {}. Use :off, :plan, or :replay", name),
+                ))
+            }
+        };
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.jit_mode(mode));
+        Ok(rb_self)
+    }
+
+    fn debug_log(rb_self: Obj<RbBuilder>, path: String) -> Result<Obj<RbBuilder>, Error> {
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.debug_log(path));
+        Ok(rb_self)
+    }
+
+    fn perf_log(rb_self: Obj<RbBuilder>, path: String) -> Result<Obj<RbBuilder>, Error> {
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.perf_log(path));
+        Ok(rb_self)
+    }
+
+    fn page_margin(rb_self: Obj<RbBuilder>, page_number: usize, margins: &RbMargins) -> Result<Obj<RbBuilder>, Error> {
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.page_margin(page_number, margins.inner.clone()));
+        Ok(rb_self)
+    }
+
+    fn output_intent(rb_self: Obj<RbBuilder>, args: &[magnus::Value]) -> Result<Obj<RbBuilder>, Error> {
+        use magnus::scan_args::{get_kwargs, scan_args};
+
+        let parsed = scan_args::<(), (), (), (), _, ()>(args)?;
+        let kwargs = get_kwargs::<_, (String, String, usize), (Option<String>,), ()>(
+            parsed.keywords,
+            &["icc_profile", "identifier", "num_components"],
+            &["info"],
+        )?;
+        let (icc_profile_str, identifier, num_components) = kwargs.required;
+        let (info,) = kwargs.optional;
+
+        let icc_profile = icc_profile_str.into_bytes();
+        let intent = OutputIntent::new(icc_profile, num_components as u8, identifier, info);
+
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.output_intent(intent));
+        Ok(rb_self)
+    }
+
     fn build(&self) -> Result<RbEngine, Error> {
         let b = self.take_builder()?;
         let engine = b.build().map_err(|e| {
@@ -188,6 +268,15 @@ pub fn define_builder(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error
     builder_class.define_method("document_title", method!(RbBuilder::document_title, 1))?;
     builder_class.define_method("document_lang", method!(RbBuilder::document_lang, 1))?;
     builder_class.define_method("unicode_support", method!(RbBuilder::unicode_support, 1))?;
+    builder_class.define_method("reuse_xobjects", method!(RbBuilder::reuse_xobjects, 1))?;
+    builder_class.define_method("svg_form_xobjects", method!(RbBuilder::svg_form_xobjects, 1))?;
+    builder_class.define_method("svg_raster_fallback", method!(RbBuilder::svg_raster_fallback, 1))?;
+    builder_class.define_method("shape_text", method!(RbBuilder::shape_text, 1))?;
+    builder_class.define_method("jit_mode", method!(RbBuilder::jit_mode, 1))?;
+    builder_class.define_method("debug_log", method!(RbBuilder::debug_log, 1))?;
+    builder_class.define_method("perf_log", method!(RbBuilder::perf_log, 1))?;
+    builder_class.define_method("page_margin", method!(RbBuilder::page_margin, 2))?;
+    builder_class.define_method("output_intent", method!(RbBuilder::output_intent, -1))?;
     builder_class.define_method("build", method!(RbBuilder::build, 0))?;
     Ok(())
 }
