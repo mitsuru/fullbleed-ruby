@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
   spec.summary       = "Ruby bindings for the Fullbleed HTML/CSS-to-PDF engine"
   spec.description   = "Native Ruby extension wrapping the Fullbleed Rust engine for deterministic HTML/CSS to PDF rendering."
   spec.homepage      = "https://github.com/fullbleed-engine/fullbleed-ruby"
-  spec.license       = "MIT"
+  spec.license       = "AGPL-3.0"
   spec.required_ruby_version = ">= 3.1.0"
 
   spec.files         = Dir["lib/**/*.rb", "ext/**/*.{rs,toml,rb,lock}", "Cargo.*", "LICENSE", "README.md"]
