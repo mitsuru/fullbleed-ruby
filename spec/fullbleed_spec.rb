@@ -67,6 +67,30 @@ RSpec.describe Fullbleed::Builder do
   end
 end
 
+RSpec.describe Fullbleed::Error do
+  it "inherits from StandardError" do
+    expect(Fullbleed::Error.ancestors).to include(StandardError)
+  end
+
+  it "is raised on render errors" do
+    expect(Fullbleed::Error).to be < StandardError
+  end
+end
+
+RSpec.describe "Builder argument errors" do
+  it "raises ArgumentError on invalid page size symbol" do
+    expect {
+      Fullbleed::Engine.builder.page_size(:invalid_size)
+    }.to raise_error(ArgumentError, /Unknown page size/)
+  end
+
+  it "raises ArgumentError on invalid pdf_version symbol" do
+    expect {
+      Fullbleed::Engine.builder.pdf_version(:invalid)
+    }.to raise_error(ArgumentError, /Unknown PDF version/)
+  end
+end
+
 RSpec.describe Fullbleed::Engine do
   let(:engine) { Fullbleed::Engine.builder.build }
 

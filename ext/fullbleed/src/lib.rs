@@ -283,23 +283,23 @@ impl RbEngine {
     }
 
     fn render_to_buffer(&self, html: String, css: String) -> Result<magnus::RString, Error> {
+        let ruby = Ruby::get().unwrap();
+        let module: magnus::RModule = ruby.class_object().const_get("Fullbleed")?;
+        let error_class: magnus::ExceptionClass = module.const_get("Error")?;
         let bytes = self.inner.render_to_buffer(&html, &css).map_err(|e| {
-            Error::new(
-                magnus::exception::runtime_error(),
-                format!("Render error: {}", e),
-            )
+            Error::new(error_class, format!("Render error: {}", e))
         })?;
         Ok(magnus::RString::from_slice(&bytes))
     }
 
     fn render_to_file(&self, html: String, css: String, path: String) -> Result<(), Error> {
+        let ruby = Ruby::get().unwrap();
+        let module: magnus::RModule = ruby.class_object().const_get("Fullbleed")?;
+        let error_class: magnus::ExceptionClass = module.const_get("Error")?;
         self.inner
             .render_to_file(&html, &css, &path)
             .map_err(|e| {
-                Error::new(
-                    magnus::exception::runtime_error(),
-                    format!("Render error: {}", e),
-                )
+                Error::new(error_class, format!("Render error: {}", e))
             })?;
         Ok(())
     }
