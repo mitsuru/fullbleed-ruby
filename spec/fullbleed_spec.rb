@@ -66,3 +66,42 @@ RSpec.describe Fullbleed::Builder do
     end
   end
 end
+
+RSpec.describe Fullbleed::Engine do
+  let(:engine) { Fullbleed::Engine.builder.build }
+
+  describe ".builder" do
+    it "returns a new Builder" do
+      expect(Fullbleed::Engine.builder).to be_a(Fullbleed::Builder)
+    end
+  end
+
+  describe "#render_to_buffer" do
+    it "renders HTML/CSS to PDF bytes" do
+      html = "<h1>Hello World</h1>"
+      css = "h1 { color: black; }"
+      result = engine.render_to_buffer(html, css)
+
+      expect(result).to be_a(String)
+      expect(result.encoding).to eq(Encoding::ASCII_8BIT)
+      expect(result[0..3]).to eq("%PDF")
+    end
+  end
+
+  describe "#render_to_file" do
+    it "renders HTML/CSS to a PDF file" do
+      html = "<h1>Hello World</h1>"
+      css = "h1 { color: black; }"
+      path = File.join(Dir.tmpdir, "fullbleed_test_#{$$}.pdf")
+
+      begin
+        engine.render_to_file(html, css, path)
+        expect(File.exist?(path)).to be true
+        content = File.binread(path)
+        expect(content[0..3]).to eq("%PDF")
+      ensure
+        File.delete(path) if File.exist?(path)
+      end
+    end
+  end
+end

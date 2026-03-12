@@ -1,4 +1,5 @@
 # spec/spec_helper.rb
+require "tmpdir"
 require "fullbleed"
 
 RSpec.configure do |config|
