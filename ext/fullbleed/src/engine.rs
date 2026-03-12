@@ -112,6 +112,39 @@ impl RbEngine {
         Ok(bytes_written)
     }
 
+    fn render_image_pages(&self, html: String, css: String, dpi: u32) -> Result<RArray, Error> {
+        let error_class = get_error_class()?;
+        let pages = self
+            .inner
+            .render_image_pages(&html, &css, dpi)
+            .map_err(|e| Error::new(error_class, format!("Render error: {}", e)))?;
+        let ruby = Ruby::get().unwrap();
+        let arr = ruby.ary_new();
+        for page in pages {
+            arr.push(magnus::RString::from_slice(&page)).unwrap();
+        }
+        Ok(arr)
+    }
+
+    fn render_image_pages_to_dir(
+        &self,
+        html: String,
+        css: String,
+        out_dir: String,
+        stem: String,
+        dpi: u32,
+    ) -> Result<Vec<String>, Error> {
+        let error_class = get_error_class()?;
+        let paths = self
+            .inner
+            .render_image_pages_to_dir(&html, &css, &out_dir, &stem, dpi)
+            .map_err(|e| Error::new(error_class, format!("Render error: {}", e)))?;
+        Ok(paths
+            .iter()
+            .map(|p| p.to_string_lossy().to_string())
+            .collect())
+    }
+
     /// Extract an array of [html, css] pairs from a Ruby Array into Vec<(String, String)>.
     fn extract_jobs(
         jobs: RArray,
@@ -152,5 +185,7 @@ pub fn define_engine(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error>
     engine_class.define_method("render_batch_with_css_to_file", method!(RbEngine::render_batch_with_css_to_file, 2))?;
     engine_class.define_method("render_batch_parallel", method!(RbEngine::render_batch_parallel, 2))?;
     engine_class.define_method("render_batch_parallel_to_file", method!(RbEngine::render_batch_parallel_to_file, 3))?;
+    engine_class.define_method("render_image_pages", method!(RbEngine::render_image_pages, 3))?;
+    engine_class.define_method("render_image_pages_to_dir", method!(RbEngine::render_image_pages_to_dir, 5))?;
     Ok(())
 }
