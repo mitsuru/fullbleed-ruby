@@ -6,6 +6,7 @@ use crate::size::RbSize;
 use crate::margins::{RbMargins, parse_margins_from_kwargs};
 use crate::engine::RbEngine;
 use crate::watermark::RbWatermarkSpec;
+use crate::asset::RbAssetBundle;
 
 fn sym_to_string(sym: magnus::Symbol) -> Result<String, Error> {
     let name = sym.name().map_err(|e| e)?;
@@ -267,6 +268,12 @@ impl RbBuilder {
         Ok(rb_self)
     }
 
+    fn register_bundle(rb_self: Obj<RbBuilder>, bundle: &RbAssetBundle) -> Result<Obj<RbBuilder>, Error> {
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.register_bundle(bundle.inner.borrow().clone()));
+        Ok(rb_self)
+    }
+
     fn build(&self) -> Result<RbEngine, Error> {
         let b = self.take_builder()?;
         let engine = b.build().map_err(|e| {
@@ -306,6 +313,7 @@ pub fn define_builder(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error
     builder_class.define_method("watermark_text", method!(RbBuilder::watermark_text, 1))?;
     builder_class.define_method("watermark_html", method!(RbBuilder::watermark_html, 1))?;
     builder_class.define_method("watermark_image", method!(RbBuilder::watermark_image, 1))?;
+    builder_class.define_method("register_bundle", method!(RbBuilder::register_bundle, 1))?;
     builder_class.define_method("build", method!(RbBuilder::build, 0))?;
     Ok(())
 }

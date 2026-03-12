@@ -1,6 +1,7 @@
 mod size;
 mod margins;
 mod watermark;
+mod asset;
 mod builder;
 mod engine;
 mod convert;
@@ -11,6 +12,7 @@ use magnus::{Error, Ruby};
 fn init(ruby: &Ruby) -> Result<(), Error> {
     let module = ruby.define_module("Fullbleed")?;
 
+    asset::define_asset(ruby, &module)?;
     size::define_size(ruby, &module)?;
     margins::define_margins(ruby, &module)?;
     watermark::define_watermark(ruby, &module)?;
