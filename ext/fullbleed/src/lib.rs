@@ -1,5 +1,6 @@
 mod size;
 mod margins;
+mod watermark;
 mod builder;
 mod engine;
 mod convert;
@@ -12,6 +13,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     size::define_size(ruby, &module)?;
     margins::define_margins(ruby, &module)?;
+    watermark::define_watermark(ruby, &module)?;
     builder::define_builder(ruby, &module)?;
     engine::define_engine(ruby, &module)?;
 

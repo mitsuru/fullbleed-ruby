@@ -5,6 +5,7 @@ use fullbleed::{FullBleedBuilder, Size, PdfVersion, PdfProfile, ColorSpace, JitM
 use crate::size::RbSize;
 use crate::margins::{RbMargins, parse_margins_from_kwargs};
 use crate::engine::RbEngine;
+use crate::watermark::RbWatermarkSpec;
 
 fn sym_to_string(sym: magnus::Symbol) -> Result<String, Error> {
     let name = sym.name().map_err(|e| e)?;
@@ -242,6 +243,30 @@ impl RbBuilder {
         Ok(rb_self)
     }
 
+    fn watermark(rb_self: Obj<RbBuilder>, spec: &RbWatermarkSpec) -> Result<Obj<RbBuilder>, Error> {
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.watermark(spec.inner.clone()));
+        Ok(rb_self)
+    }
+
+    fn watermark_text(rb_self: Obj<RbBuilder>, text: String) -> Result<Obj<RbBuilder>, Error> {
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.watermark_text(text));
+        Ok(rb_self)
+    }
+
+    fn watermark_html(rb_self: Obj<RbBuilder>, html: String) -> Result<Obj<RbBuilder>, Error> {
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.watermark_html(html));
+        Ok(rb_self)
+    }
+
+    fn watermark_image(rb_self: Obj<RbBuilder>, path: String) -> Result<Obj<RbBuilder>, Error> {
+        let b = rb_self.take_builder()?;
+        rb_self.put_builder(b.watermark_image(path));
+        Ok(rb_self)
+    }
+
     fn build(&self) -> Result<RbEngine, Error> {
         let b = self.take_builder()?;
         let engine = b.build().map_err(|e| {
@@ -277,6 +302,10 @@ pub fn define_builder(ruby: &Ruby, module: &magnus::RModule) -> Result<(), Error
     builder_class.define_method("perf_log", method!(RbBuilder::perf_log, 1))?;
     builder_class.define_method("page_margin", method!(RbBuilder::page_margin, 2))?;
     builder_class.define_method("output_intent", method!(RbBuilder::output_intent, -1))?;
+    builder_class.define_method("watermark", method!(RbBuilder::watermark, 1))?;
+    builder_class.define_method("watermark_text", method!(RbBuilder::watermark_text, 1))?;
+    builder_class.define_method("watermark_html", method!(RbBuilder::watermark_html, 1))?;
+    builder_class.define_method("watermark_image", method!(RbBuilder::watermark_image, 1))?;
     builder_class.define_method("build", method!(RbBuilder::build, 0))?;
     Ok(())
 }
