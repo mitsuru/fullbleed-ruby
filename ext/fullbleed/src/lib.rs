@@ -5,6 +5,7 @@ mod asset;
 mod builder;
 mod engine;
 mod convert;
+mod util;
 
 use magnus::{Error, Ruby};
 
@@ -18,6 +19,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     watermark::define_watermark(ruby, &module)?;
     builder::define_builder(ruby, &module)?;
     engine::define_engine(ruby, &module)?;
+    util::define_util(ruby, &module)?;
 
     Ok(())
 }
